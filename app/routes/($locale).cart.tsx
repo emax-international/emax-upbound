@@ -16,6 +16,7 @@ import {CartMain} from '~/components/CartMain';
 import type {CartDiscountOption} from '~/graphql/admin/CartDiscountsQuery';
 import {CART_MUTATE_FRAGMENT} from '~/lib/fragments';
 import {parseAbCartAttributes} from '~/lib/abTracking';
+import {syncVoucherLine} from '~/lib/cartVoucher';
 
 const CART_DISCOUNT_CODES_UPDATE_MUTATION = `#graphql
   mutation CartDiscountCodesUpdate(
@@ -214,6 +215,9 @@ export async function action({request, context}: ActionFunctionArgs) {
     default:
       throw new Error(`${action} cart action is not defined`);
   }
+
+  // Add or remove the spend-and-get voucher line to match the new total
+  result = await syncVoucherLine(context, result);
 
   const cartId = result?.cart?.id;
   const headers = cartId ? cart.setCartId(result.cart.id) : new Headers();

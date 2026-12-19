@@ -8,6 +8,8 @@ import {CartLineProvider} from '~/components/CartLineContext';
 import {CartLineItem} from '~/components/CartLineItem';
 import type {CartDiscountOption} from '~/graphql/admin/CartDiscountsQuery';
 import {CartSummary} from './CartSummary';
+import {CartVoucherLine} from './CartVoucherLine';
+import {isVoucherLine} from '~/lib/cartVoucher';
 import {Button} from './ui/button';
 import {cn} from '~/lib/utils';
 
@@ -54,8 +56,11 @@ export function CartMain({
 
   const allLines = cart?.lines?.nodes ?? [];
   const mainLines = allLines.filter(
-    (l) => !l.attributes?.some((a) => a.key === '_is_free_gift' && a.value === 'true'),
+    (l) =>
+      !l.attributes?.some((a) => a.key === '_is_free_gift' && a.value === 'true') &&
+      !isVoucherLine(l),
   );
+  const voucherLines = allLines.filter(isVoucherLine);
 
   const linesCount = Boolean(mainLines.length);
   const withDiscount =
@@ -80,6 +85,8 @@ export function CartMain({
                   </Fragment>
                 );
               })}
+              {cartHasItems &&
+                voucherLines.map((line) => <CartVoucherLine key={line.id} line={line} />)}
             </ul>
           </div>
           {cartHasItems && (
@@ -108,10 +115,11 @@ function CartGiftSubItem({line, mainLine}: {line: CartLine; mainLine: CartLine})
   const activeVariantId = pendingVariantId ?? merchandise.id;
 
   const sizeOptionsRaw = mainLine.attributes?.find((a) => a.key === '_free_gift_size_options')?.value;
-  const sizeOptions: {label: string; variantId: string}[] = sizeOptionsRaw
-    ? (JSON.parse(sizeOptionsRaw) as {label: string; variantId: string}[])
+  const sizeOptions: {label: string; variantId: string; name?: string}[] = sizeOptionsRaw
+    ? (JSON.parse(sizeOptionsRaw) as {label: string; variantId: string; name?: string}[])
     : [];
   const hasSize = sizeOptions.length > 0;
+  const optionName = sizeOptions[0]?.name ?? 'Size';
   const sizeChartUrl = mainLine.attributes?.find((a) => a.key === '_free_gift_size_chart_url')?.value ?? null;
 
   return (
@@ -145,7 +153,7 @@ function CartGiftSubItem({line, mainLine}: {line: CartLine; mainLine: CartLine})
             <p className="text-sm font-medium">{merchandise.product.title}</p>
             {hasSize ? (
               <div className="flex items-center gap-1 mt-1 flex-wrap">
-                <span className="text-xs text-gray-400 mr-1">Size:</span>
+                <span className="text-xs text-gray-400 mr-1">{optionName}:</span>
                 {sizeOptions.map(({label, variantId}) => (
                   <CartForm
                     key={variantId}
@@ -157,7 +165,7 @@ function CartGiftSubItem({line, mainLine}: {line: CartLine; mainLine: CartLine})
                       type="submit"
                       onClick={() => setPendingVariantId(variantId)}
                       className={cn(
-                        'text-xs w-6 h-6 border font-medium',
+                        'text-xs min-w-6 h-6 px-1.5 border font-medium',
                         activeVariantId === variantId
                           ? 'border-black bg-black text-white'
                           : 'border-gray-300 text-gray-600 hover:border-gray-500',

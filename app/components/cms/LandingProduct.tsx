@@ -22,6 +22,7 @@ import {
   AccordionTrigger,
 } from '~/components/ui/accordion';
 import {cn} from '~/lib/utils';
+import {giftOption} from '~/lib/giftOptions';
 import LandingProductGallery from './LandingProductGallery';
 
 /** Anchor for "Buy now" buttons elsewhere on the page (e.g. LandingHero). */
@@ -511,11 +512,9 @@ function cartLines({
   const gift = gifts[0];
   const sizeOptions =
     gifts.length > 1
-      ? gifts.map((g) => ({
-          label:
-            g.selectedOptions.find((o) => o.name === 'Size')?.value ?? g.id,
-          variantId: g.id,
-        }))
+      ? gifts.map((g, i) =>
+          giftOption(g.id, g.selectedOptions, `Option ${i + 1}`),
+        )
       : [];
   const sizeChartUrl = gift?.product.sizeChart?.reference?.image?.url;
 

@@ -10,6 +10,7 @@ import { useAside } from './Aside';
 import { ProductQuantityControl } from './ProductQuantityControl';
 import { Button } from './ui/button';
 import { cn } from '~/lib/utils';
+import { giftOption, type GiftOption } from '~/lib/giftOptions';
 import { useState, useEffect } from 'react';
 import {
   SellingPlanSelector,
@@ -99,13 +100,11 @@ export function ProductForm({
   const giftVariantId: string | null = activeGiftIds[0] ?? null;
 
   // Size selector shown when there are multiple variants (e.g. T-Shirt S/M/L)
-  const giftSizeOptions: {label: string; variantId: string}[] =
+  const giftSizeOptions: GiftOption[] =
     activeGiftIds.length > 1
-      ? activeGiftIds.map((id) => ({
-          label:
-            giftImages[id]?.selectedOptions?.find((o) => o.name === 'Size')?.value ?? id,
-          variantId: id,
-        }))
+      ? activeGiftIds.map((id, i) =>
+          giftOption(id, giftImages[id]?.selectedOptions, `Option ${i + 1}`),
+        )
       : [];
 
   // Unit price used for tracking: the selected selling plan's price when subscribing

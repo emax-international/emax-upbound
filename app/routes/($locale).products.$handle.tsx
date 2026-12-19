@@ -46,6 +46,7 @@ import type {
 import { useState, useEffect } from 'react';
 
 import sellingPlanStyle from '~/styles/selling-plan.css?url';
+import { isHiddenProduct } from '~/lib/productVisibility';
 
 export const links: Route.LinksFunction = () => [
   { rel: 'stylesheet', href: sellingPlanStyle },
@@ -198,7 +199,8 @@ async function loadCriticalData({
   }
 
 
-  if (!product?.id) {
+  // Hidden products (the cart voucher) can be added to the cart but have no page
+  if (!product?.id || isHiddenProduct(product)) {
     throw new Response(null, { status: 404 });
   }
 
