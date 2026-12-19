@@ -14,6 +14,7 @@ export const CART_DISCOUNTS_QUERY = `#graphql
             title
             summary
             status
+            endsAt
             codes(first: 1) {
               nodes {
                 code
@@ -27,6 +28,7 @@ export const CART_DISCOUNTS_QUERY = `#graphql
             title
             summary
             status
+            endsAt
             codes(first: 1) {
               nodes {
                 code
@@ -40,6 +42,7 @@ export const CART_DISCOUNTS_QUERY = `#graphql
             title
             summary
             status
+            endsAt
             codes(first: 1) {
               nodes {
                 code
@@ -71,4 +74,7 @@ export type CartDiscountOption = {
   // Shopify's auto-generated discount summary (e.g. "5% off orders over
   // RM50") — null when it wouldn't say anything the label doesn't already.
   description: string | null;
+  // When the discount stops working (ISO date-time), or null if it never
+  // expires. Format with formatVoucherExpiry (~/lib/rewards).
+  endsAt: string | null;
 };

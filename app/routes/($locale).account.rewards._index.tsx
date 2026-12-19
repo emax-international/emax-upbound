@@ -10,7 +10,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '~/components/ui/dialog';
-import {getCustomerVouchers, type CartDiscountOption} from '~/lib/rewards';
+import {
+  formatVoucherExpiry,
+  getCustomerVouchers,
+  type CartDiscountOption,
+} from '~/lib/rewards';
 
 // Shopify's discount summary packs several clauses into one bullet-joined
 // string (e.g. "RM10 off • Minimum purchase of RM50 •") — split it back out
@@ -57,6 +61,7 @@ export default function AccountRewardsIndex() {
               key={voucher.code}
               title={voucher.label}
               description={voucher.description}
+              expiry={formatVoucherExpiry(voucher.endsAt)}
               onOpenDetails={() => setDetailsVoucher(voucher)}
               footer={<CopyCodeButton code={voucher.code} />}
             />
@@ -81,6 +86,11 @@ export default function AccountRewardsIndex() {
                   </p>
                 ))}
               </div>
+            )}
+            {detailsVoucher.endsAt && (
+              <p className="typo-caption-responsive text-mid-grey">
+                {formatVoucherExpiry(detailsVoucher.endsAt)}
+              </p>
             )}
             <DialogFooter>
               <CopyCodeButton code={detailsVoucher.code} className="w-full" />

@@ -58,6 +58,24 @@ function cleanDiscountSummary(summary?: string | null): string | null {
   return summary.replace(/\s+For\s+.+$/i, '').trim() || null;
 }
 
+/**
+ * "Valid until 19 Mar 2027" for a voucher's end date, or null if it has
+ * none. Always in Malaysia time, so the server render and the browser agree
+ * and customers see the same date the discount shows in Shopify admin.
+ */
+export function formatVoucherExpiry(endsAt?: string | null): string | null {
+  if (!endsAt) return null;
+  const date = new Date(endsAt);
+  if (Number.isNaN(date.getTime())) return null;
+  const formatted = date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kuala_Lumpur',
+  });
+  return `Valid until ${formatted}`;
+}
+
 // Rejects if `promise` hasn't settled within `ms` — for clients like
 // customerAccount.query() that don't accept an AbortSignal, so a hung
 // request can't stall a caller forever.
@@ -202,7 +220,7 @@ export async function getCustomerVouchers(
       // Shopify's auto-generated summary (e.g. "5% off orders over RM50")
       // — only worth showing as a subtitle when it says more than the label.
       const description = summary && summary !== label ? summary : null;
-      options.push({code, label, description});
+      options.push({code, label, description, endsAt: discount.endsAt ?? null});
     };
 
     // Only discounts assigned to this customer — the query's customer_ids

@@ -23,7 +23,7 @@ export type CustomerCartDiscountsQuery = {
             }
           | ({__typename: 'DiscountCodeBasic'} & Pick<
               StorefrontAPI.DiscountCodeBasic,
-              'title' | 'summary' | 'status'
+              'title' | 'summary' | 'status' | 'endsAt'
             > & {
                 codes: {
                   nodes: Array<Pick<StorefrontAPI.DiscountRedeemCode, 'code'>>;
@@ -41,7 +41,7 @@ export type CustomerCartDiscountsQuery = {
               })
           | ({__typename: 'DiscountCodeBxgy'} & Pick<
               StorefrontAPI.DiscountCodeBxgy,
-              'title' | 'summary' | 'status'
+              'title' | 'summary' | 'status' | 'endsAt'
             > & {
                 codes: {
                   nodes: Array<Pick<StorefrontAPI.DiscountRedeemCode, 'code'>>;
@@ -59,7 +59,7 @@ export type CustomerCartDiscountsQuery = {
               })
           | ({__typename: 'DiscountCodeFreeShipping'} & Pick<
               StorefrontAPI.DiscountCodeFreeShipping,
-              'title' | 'summary' | 'status'
+              'title' | 'summary' | 'status' | 'endsAt'
             > & {
                 codes: {
                   nodes: Array<Pick<StorefrontAPI.DiscountRedeemCode, 'code'>>;
@@ -159,7 +159,7 @@ export type CustomerEmailMarketingConsentUpdateMutation = {
 };
 
 interface GeneratedQueryTypes {
-  "#graphql\n  query CustomerCartDiscounts($query: String!, $first: Int!) {\n    discountNodes(first: $first, query: $query) {\n      nodes {\n        id\n        discount {\n          __typename\n          ... on DiscountCodeBasic {\n            title\n            summary\n            status\n            codes(first: 1) {\n              nodes {\n                code\n              }\n            }\n            customerSelection {\n              ...CustomerSelection\n            }\n          }\n          ... on DiscountCodeFreeShipping {\n            title\n            summary\n            status\n            codes(first: 1) {\n              nodes {\n                code\n              }\n            }\n            customerSelection {\n              ...CustomerSelection\n            }\n          }\n          ... on DiscountCodeBxgy {\n            title\n            summary\n            status\n            codes(first: 1) {\n              nodes {\n                code\n              }\n            }\n            customerSelection {\n              ...CustomerSelection\n            }\n          }\n        }\n      }\n    }\n  }\n  # Re-checked in getCustomerVouchers: the query's customer_ids filter is\n  # silently ignored on Admin API versions before 2026-07.\n  fragment CustomerSelection on DiscountCustomerSelection {\n    __typename\n    ... on DiscountCustomers {\n      customers {\n        id\n      }\n    }\n  }\n": {
+  "#graphql\n  query CustomerCartDiscounts($query: String!, $first: Int!) {\n    discountNodes(first: $first, query: $query) {\n      nodes {\n        id\n        discount {\n          __typename\n          ... on DiscountCodeBasic {\n            title\n            summary\n            status\n            endsAt\n            codes(first: 1) {\n              nodes {\n                code\n              }\n            }\n            customerSelection {\n              ...CustomerSelection\n            }\n          }\n          ... on DiscountCodeFreeShipping {\n            title\n            summary\n            status\n            endsAt\n            codes(first: 1) {\n              nodes {\n                code\n              }\n            }\n            customerSelection {\n              ...CustomerSelection\n            }\n          }\n          ... on DiscountCodeBxgy {\n            title\n            summary\n            status\n            endsAt\n            codes(first: 1) {\n              nodes {\n                code\n              }\n            }\n            customerSelection {\n              ...CustomerSelection\n            }\n          }\n        }\n      }\n    }\n  }\n  # Re-checked in getCustomerVouchers: the query's customer_ids filter is\n  # silently ignored on Admin API versions before 2026-07.\n  fragment CustomerSelection on DiscountCustomerSelection {\n    __typename\n    ... on DiscountCustomers {\n      customers {\n        id\n      }\n    }\n  }\n": {
     return: CustomerCartDiscountsQuery;
     variables: CustomerCartDiscountsQueryVariables;
   };
