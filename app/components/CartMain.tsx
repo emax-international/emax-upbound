@@ -8,6 +8,8 @@ import {CartLineProvider} from '~/components/CartLineContext';
 import {CartLineItem} from '~/components/CartLineItem';
 import type {CartDiscountOption} from '~/graphql/admin/CartDiscountsQuery';
 import {CartSummary} from './CartSummary';
+import {CartVoucherLine} from './CartVoucherLine';
+import {isVoucherLine} from '~/lib/cartVoucher';
 import {Button} from './ui/button';
 import {cn} from '~/lib/utils';
 
@@ -54,8 +56,11 @@ export function CartMain({
 
   const allLines = cart?.lines?.nodes ?? [];
   const mainLines = allLines.filter(
-    (l) => !l.attributes?.some((a) => a.key === '_is_free_gift' && a.value === 'true'),
+    (l) =>
+      !l.attributes?.some((a) => a.key === '_is_free_gift' && a.value === 'true') &&
+      !isVoucherLine(l),
   );
+  const voucherLines = allLines.filter(isVoucherLine);
 
   const linesCount = Boolean(mainLines.length);
   const withDiscount =
@@ -80,6 +85,8 @@ export function CartMain({
                   </Fragment>
                 );
               })}
+              {cartHasItems &&
+                voucherLines.map((line) => <CartVoucherLine key={line.id} line={line} />)}
             </ul>
           </div>
           {cartHasItems && (

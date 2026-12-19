@@ -7,6 +7,7 @@ import { FetcherWithComponents } from 'react-router';
 import type { CartDiscountOption } from '~/graphql/admin/CartDiscountsQuery';
 import { cn } from '~/lib/utils';
 import { Button } from './ui/button';
+import { CartVoucherProgress } from './CartVoucherProgress';
 
 // A cart mutation "warning" (e.g. DISCOUNT_CODE_NOT_HONOURED,
 // DISCOUNT_NO_ENTITLED_LINE_ITEMS) or the discountCodes-level
@@ -63,6 +64,7 @@ export function CartSummary({cart, layout, cartDiscounts = [], canUseRewards = f
       aria-labelledby="cart-summary"
       className={cn(className, 'border-t border-neutral-400 space-y-4')}
     >
+      <CartVoucherProgress cart={cart} />
       <dl className="flex typo-body-l justify-between">
         <dt>Subtotal:</dt>
         <dd className="flex items-center">

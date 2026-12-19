@@ -22,6 +22,7 @@ import { GLOBAL_BANNER_CMS_QUERY } from './graphql/cms/GlobalBannerQuery';
 import { GLOBAL_NEWSLETTER_POPUP_CMS_QUERY } from './graphql/cms/GlobalNewsletterPopupQuery';
 import tailwindCss from './styles/tailwind.css?url';
 import {GoogleTagManager} from '~/components/GoogleTagManager';
+import {loadCartVoucherCampaign} from '~/lib/cartVoucher';
 
 export type RootLoader = typeof loader;
 
@@ -171,10 +172,17 @@ function loadDeferredData({ context }: LoaderFunctionArgs) {
       return null;
     });
 
+  const cartVoucherCampaign = loadCartVoucherCampaign(context).catch((error) => {
+    // Log query errors, but don't throw them so the page can still render
+    console.error(error);
+    return null;
+  });
+
   const isLoggedIn = customerAccount.isLoggedIn();
 
   return {
     cart: cart.get(),
+    cartVoucherCampaign,
     isLoggedIn,
     footer,
     globalBanner,

@@ -18,6 +18,7 @@ import {
 } from '~/components/SearchFormPredictive';
 import { SearchResultsPredictive } from '~/components/SearchResultsPredictive';
 import { cn } from '~/lib/utils';
+import { isVoucherLine } from '~/lib/cartVoucher';
 import Banner, {type RouteBanner} from './cms/Banner';
 import NewsletterPopup from './cms/NewsletterPopup';
 import Logo from './icons/Logo';
@@ -247,7 +248,7 @@ function CartAsideContent({
 }) {
   const mainCount = cart?.lines?.nodes
     ? cart.lines.nodes
-        .filter((l) => !l.attributes?.some((a) => a.key === '_is_free_gift' && a.value === 'true'))
+        .filter((l) => !l.attributes?.some((a) => a.key === '_is_free_gift' && a.value === 'true') && !isVoucherLine(l))
         .reduce((sum, l) => sum + l.quantity, 0)
     : 0;
 

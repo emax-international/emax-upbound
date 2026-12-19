@@ -1,3 +1,4 @@
+import {isVoucherLine} from '~/lib/cartVoucher';
 import {
   type CartViewPayload,
   useAnalytics,
@@ -499,7 +500,7 @@ function CartBanner({variant}: {variant?: CartVariant}) {
   const cart = useOptimisticCart(originalCart);
   const count = cart?.lines?.nodes
     ? cart.lines.nodes
-        .filter((l) => !l.attributes?.some((a) => a.key === '_is_free_gift' && a.value === 'true'))
+        .filter((l) => !l.attributes?.some((a) => a.key === '_is_free_gift' && a.value === 'true') && !isVoucherLine(l))
         .reduce((sum, l) => sum + l.quantity, 0)
     : 0;
   return <CartBadge count={count} variant={variant} />;

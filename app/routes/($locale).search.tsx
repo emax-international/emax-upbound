@@ -6,6 +6,7 @@ import {useLoaderData, type MetaFunction} from 'react-router';
 import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
 import {SearchForm} from '~/components/SearchForm';
 import {SearchResults} from '~/components/SearchResults';
+import {filterListedProducts, isListedProduct} from '~/lib/productVisibility';
 import {
   type RegularSearchReturn,
   type PredictiveSearchReturn,
@@ -85,6 +86,7 @@ const SEARCH_PRODUCT_FRAGMENT = `#graphql
     __typename
     handle
     id
+    tags
     publishedAt
     title
     trackingParameters
@@ -233,6 +235,8 @@ async function regularSearch({
     throw new Error('No search data returned from Shopify API');
   }
 
+  items.products = filterListedProducts(items.products);
+
   const total = Object.values(items).reduce(
     (acc, {nodes}) => acc + nodes.length,
     0,
@@ -298,6 +302,7 @@ const PREDICTIVE_SEARCH_PRODUCT_FRAGMENT = `#graphql
   fragment PredictiveProduct on Product {
     __typename
     id
+    tags
     title
     handle
     trackingParameters
@@ -410,6 +415,8 @@ async function predictiveSearch({
   if (!items) {
     throw new Error('No predictive search data returned from Shopify API');
   }
+
+  items.products = items.products.filter(isListedProduct);
 
   const total = Object.values(items).reduce(
     (acc, item) => acc + item.length,

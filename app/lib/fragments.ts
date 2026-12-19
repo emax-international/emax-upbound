@@ -262,8 +262,16 @@ export const CART_MUTATE_FRAGMENT = `#graphql
       key
       value
     }
+    # Used by syncVoucherLine (~/lib/cartVoucher.ts) after every cart change
+    cost {
+      totalAmount {
+        amount
+        currencyCode
+      }
+    }
     lines(first: 100) {
       nodes {
+        id
         quantity
         attributes {
           key

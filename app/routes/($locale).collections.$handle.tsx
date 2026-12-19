@@ -9,6 +9,7 @@ import {COLLECTIONS_HANDLE_QUERY} from './($locale).collections.all';
 import {motion} from 'motion/react';
 import {Button} from '~/components/ui/button';
 import {EmptyResult} from '~/components/EmptyResult';
+import {filterListedProducts} from '~/lib/productVisibility';
 
 export const meta: MetaFunction<typeof loader> = ({data}) => {
   return [{title: `Upbound | ${data?.collection.title ?? ''} Collection`}];
@@ -65,7 +66,10 @@ async function loadCriticalData({
   redirectIfHandleIsLocalized(request, {handle, data: collection});
 
   return {
-    collection,
+    collection: {
+      ...collection,
+      products: filterListedProducts(collection.products),
+    },
   };
 }
 
@@ -232,6 +236,7 @@ const PRODUCT_ITEM_FRAGMENT = `#graphql
   }
   fragment ProductItem on Product {
     id
+    tags
     handle
     title
     featuredImage {
