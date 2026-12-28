@@ -1,5 +1,5 @@
 import {CartForm, Image, type OptimisticCartLine} from '@shopify/hydrogen';
-import {Check, Gift, Loader2, Minus, Plus} from 'lucide-react';
+import {Check, Gift, Loader2, Minus, Plus, X} from 'lucide-react';
 import {useEffect, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {Link, useFetcher} from 'react-router';
@@ -40,7 +40,7 @@ export function CartCheckbox({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'size-5 shrink-0 border flex items-center justify-center transition-colors disabled:opacity-40',
+        'size-5 shrink-0 rounded border flex items-center justify-center transition-colors disabled:opacity-40',
         checked ? 'bg-black border-black text-white' : 'bg-white border-neutral-400',
       )}
     >
@@ -96,7 +96,7 @@ export function CartItemV2({
           to={url}
           prefetch="intent"
           onClick={onNavigate}
-          className="size-24 shrink-0 bg-neutral-100 flex items-center justify-center overflow-hidden"
+          className="size-24 shrink-0 rounded-md bg-neutral-100 flex items-center justify-center overflow-hidden"
         >
           {image && (
             <Image
@@ -117,7 +117,12 @@ export function CartItemV2({
             <p className="text-sm text-mid-grey mt-0.5">{subtitle}</p>
           </div>
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <QuantityStepper line={line} giftLine={giftLine} layout={layout} />
+            <QuantityStepper
+              line={line}
+              giftLine={giftLine}
+              layout={layout}
+              subtitle={subtitle}
+            />
             <LinePrice line={line} updating={updating || !!isOptimistic} />
           </div>
         </div>
@@ -147,10 +152,12 @@ function QuantityStepper({
   line,
   giftLine,
   layout,
+  subtitle,
 }: {
   line: CartLineV2;
   giftLine: CartLineV2 | null;
   layout: CartLayout;
+  subtitle: string;
 }) {
   const lineIds = giftLine ? [line.id, giftLine.id] : [line.id];
   const {quantity, isOptimistic} = line;
@@ -161,28 +168,34 @@ function QuantityStepper({
     ...(giftLine ? [{id: giftLine.id, quantity: q}] : []),
   ];
 
+  const [confirmRemove, setConfirmRemove] = useState(false);
+
   const buttonClass =
     'size-8 flex items-center justify-center disabled:opacity-40 hover:bg-neutral-100';
 
   return (
-    <div className="flex items-center border border-neutral-400 bg-white">
+    <div className="flex items-center rounded-md overflow-hidden border border-neutral-400 bg-white">
       {quantity <= 1 ? (
-        <CartForm
-          fetcherKey={removeKey(lineIds)}
-          route="/cart"
-          action={CartForm.ACTIONS.LinesRemove}
-          inputs={{lineIds}}
-        >
+        <>
           <button
-            type="submit"
+            type="button"
             aria-label="Remove item"
             disabled={busy}
-            onClick={() => trackLine('remove_from_cart', line, quantity, 0, layout)}
+            onClick={() => setConfirmRemove(true)}
             className={buttonClass}
           >
             <Minus className="size-3.5" />
           </button>
-        </CartForm>
+          {confirmRemove && (
+            <RemoveItemDialog
+              line={line}
+              lineIds={lineIds}
+              subtitle={subtitle}
+              onClose={() => setConfirmRemove(false)}
+              onRemove={() => trackLine('remove_from_cart', line, quantity, 0, layout)}
+            />
+          )}
+        </>
       ) : (
         <CartForm
           fetcherKey={updateKey(lineIds)}
@@ -221,6 +234,103 @@ function QuantityStepper({
         </button>
       </CartForm>
     </div>
+  );
+}
+
+/**
+ * "Are you sure you want to delete this item?" — shown when − is pressed
+ * at quantity 1. Remove submits on the same fetcher key as the stepper, so
+ * the item shows its loading state while it goes.
+ */
+function RemoveItemDialog({
+  line,
+  lineIds,
+  subtitle,
+  onClose,
+  onRemove,
+}: {
+  line: CartLineV2;
+  lineIds: string[];
+  subtitle: string;
+  onClose: () => void;
+  onRemove: () => void;
+}) {
+  const remover = useFetcher({key: removeKey(lineIds)});
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-9999 flex items-center justify-center bg-black/40 p-4"
+      onClick={onClose}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="remove-item-title"
+        className="bg-white w-full max-w-sm p-5 rounded-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <h2 id="remove-item-title" className="text-lg font-bold leading-snug">
+            Are you sure you want to delete this item?
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="shrink-0 p-1 -m-1 hover:opacity-60"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
+
+        <div className="mt-4 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="font-medium">{line.merchandise.product.title}</p>
+            <p className="text-sm text-mid-grey mt-0.5">{subtitle}</p>
+          </div>
+          <p className="shrink-0">{formatRM(line.cost?.totalAmount?.amount ?? '0')}</p>
+        </div>
+
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            autoFocus
+            onClick={onClose}
+            className="h-11 rounded-md bg-black text-mint text-sm uppercase hover:bg-neutral-800"
+          >
+            Keep in cart
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onRemove();
+              remover.submit(
+                {
+                  [CartForm.INPUT_NAME]: JSON.stringify({
+                    action: CartForm.ACTIONS.LinesRemove,
+                    inputs: {lineIds},
+                  }),
+                },
+                {method: 'POST', action: '/cart'},
+              );
+              onClose();
+            }}
+            className="h-11 w-full rounded-md border border-neutral-400 text-sm uppercase hover:bg-neutral-100"
+          >
+            Remove item
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -270,7 +380,7 @@ function GiftBlockV2({giftLine, mainLine}: {giftLine: CartLineV2; mainLine: Cart
 
   return (
     <div className="mt-3 ml-8">
-      <p className="bg-black text-mint text-[10px] font-bold uppercase tracking-wider px-3 py-1.5">
+      <p className="rounded-t-md bg-black text-mint text-[10px] font-bold uppercase tracking-wider px-3 py-1.5">
         {heading}
       </p>
       <div className="bg-neutral-100 p-3 flex gap-3">

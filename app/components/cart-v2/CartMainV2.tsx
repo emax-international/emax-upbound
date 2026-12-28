@@ -6,7 +6,7 @@ import {useAside} from '~/components/Aside';
 import type {CartMainProps} from '~/components/CartMain';
 import {CartDiscounts} from '~/components/CartSummary';
 import {CartVoucherLine} from '~/components/CartVoucherLine';
-import {CartVoucherProgress} from '~/components/CartVoucherProgress';
+import {CartVoucherProgress, useCartUpdating} from '~/components/CartVoucherProgress';
 import {Button} from '~/components/ui/button';
 import {findGiftLine, isGiftLine} from '~/lib/cartGift';
 import {isVoucherLine} from '~/lib/cartVoucher';
@@ -26,6 +26,7 @@ export function CartMainV2({
 }: CartMainProps) {
   const cart = useOptimisticCart(originalCart);
   const [discountPanelOpen, setDiscountPanelOpen] = useState(false);
+  const updating = useCartUpdating();
 
   const allLines = cart?.lines?.nodes ?? [];
   const itemLines = allLines.filter((l) => !isGiftLine(l) && !isVoucherLine(l));
@@ -109,7 +110,14 @@ export function CartMainV2({
             label="Select all items"
           />
           <span className="font-medium">ALL</span>
-          <span className="ml-auto font-bold text-lg">
+          <span
+            className={cn(
+              'ml-auto font-bold text-lg flex items-center gap-2 transition-opacity',
+              updating && 'opacity-50',
+            )}
+            aria-busy={updating}
+          >
+            {updating && <Loader2 className="size-4 animate-spin" aria-label="Updating" />}
             {selectedTotal ? formatRM(selectedTotal.amount) : '-'}
           </span>
         </div>
@@ -175,7 +183,7 @@ function CheckoutButton({
 }) {
   const fetcher = useFetcher<{error?: string}>({key: 'cart-selected-checkout'});
   const busy = fetcher.state !== 'idle';
-  const className = 'rounded-none w-full uppercase tracking-wide';
+  const className = 'rounded-md w-full uppercase tracking-wide';
 
   if (allSelected && checkoutUrl) {
     return (

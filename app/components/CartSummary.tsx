@@ -7,7 +7,7 @@ import { FetcherWithComponents } from 'react-router';
 import type { CartDiscountOption } from '~/graphql/admin/CartDiscountsQuery';
 import { cn } from '~/lib/utils';
 import { Button } from './ui/button';
-import { CartVoucherProgress } from './CartVoucherProgress';
+import { CartVoucherProgress, useCartUpdating } from './CartVoucherProgress';
 
 // A cart mutation "warning" (e.g. DISCOUNT_CODE_NOT_HONOURED,
 // DISCOUNT_NO_ENTITLED_LINE_ITEMS) or the discountCodes-level
@@ -58,6 +58,7 @@ type CartSummaryProps = {
 export function CartSummary({cart, layout, cartDiscounts = [], canUseRewards = false}: CartSummaryProps) {
   const className =
     layout === 'page' ? 'cart-summary-page' : 'cart-summary-aside';
+  const updating = useCartUpdating();
 
   return (
     <div
@@ -67,7 +68,11 @@ export function CartSummary({cart, layout, cartDiscounts = [], canUseRewards = f
       <CartVoucherProgress cart={cart} />
       <dl className="flex typo-body-l justify-between">
         <dt>Subtotal:</dt>
-        <dd className="flex items-center">
+        <dd
+          className={cn('flex items-center transition-opacity', updating && 'opacity-50')}
+          aria-busy={updating}
+        >
+          {updating && <Loader2 className="size-4 animate-spin mr-2" aria-label="Updating" />}
           <span>RM</span>
           {cart.cost?.subtotalAmount?.amount ? (
             <Money data={cart.cost?.subtotalAmount} withoutCurrency />

@@ -54,7 +54,7 @@ export function CartVoucherProgress({
  * being sent or the cart is reloading after it. All of them post to the
  * /cart route (with or without a locale prefix).
  */
-function useCartUpdating() {
+export function useCartUpdating() {
   return useFetchers().some(
     (f) => f.state !== 'idle' && /\/cart(\?|$)/.test(f.formAction ?? ''),
   );
