@@ -1,10 +1,10 @@
 import {useOptimisticCart} from '@shopify/hydrogen';
-import {ChevronLeft, ChevronRight, Loader2, TicketPercent} from 'lucide-react';
+import {Loader2} from 'lucide-react';
+import {VoucherDiscountRow} from '~/components/discounts/VoucherDiscountRow';
 import {useCallback, useMemo, useState} from 'react';
 import {Link, useFetcher} from 'react-router';
 import {useAside} from '~/components/Aside';
 import type {CartMainProps} from '~/components/CartMain';
-import {CartDiscounts} from '~/components/CartSummary';
 import {CartVoucherLine} from '~/components/CartVoucherLine';
 import {CartVoucherProgress, useCartUpdating} from '~/components/CartVoucherProgress';
 import {Button} from '~/components/ui/button';
@@ -12,6 +12,7 @@ import {findGiftLine, isGiftLine} from '~/lib/cartGift';
 import {isVoucherLine} from '~/lib/cartVoucher';
 import {cn} from '~/lib/utils';
 import {CartCheckbox, CartItemV2, formatRM, type CartLineV2} from './CartItemV2';
+import {VoucherPanelV2} from './VoucherPanelV2';
 
 /**
  * The redesigned cart ("new" in the cart A/B test). Each item has a tick
@@ -59,9 +60,6 @@ export function CartMainV2({
 
   if (itemLines.length === 0) return <CartEmptyV2 />;
 
-  const appliedCodes =
-    cart?.discountCodes?.filter((d) => d.applicable).map((d) => d.code) ?? [];
-
   return (
     <div
       className={cn(
@@ -69,7 +67,12 @@ export function CartMainV2({
         layout === 'aside' && 'h-[calc(100dvh-110px)]',
       )}
     >
-      <ul className={cn(layout === 'aside' && 'flex-1 overflow-y-auto -mx-1 px-1')}>
+      <ul
+        className={cn(
+          layout === 'aside' && 'flex-1 overflow-y-auto -mx-1 px-1',
+          discountPanelOpen && 'overflow-hidden',
+        )}
+      >
         {itemLines.map((line) => (
           <CartItemV2
             key={line.id}
@@ -88,20 +91,10 @@ export function CartMainV2({
       <div className="pt-4 space-y-3 bg-background">
         <CartVoucherProgress cart={cart} total={allSelected ? null : selectedTotal} />
 
-        <button
-          type="button"
-          onClick={() => setDiscountPanelOpen(true)}
-          className="w-full flex items-center gap-3 py-3 border-y border-neutral-300 text-left"
-        >
-          <span className="size-7 rounded-full bg-black text-white flex items-center justify-center shrink-0">
-            <TicketPercent className="size-4" />
-          </span>
-          <span className="font-medium">Voucher / Discount</span>
-          <span className="ml-auto text-sm text-mid-grey truncate max-w-[45%]">
-            {appliedCodes.length > 0 ? appliedCodes.join(', ') : 'Select and enter code'}
-          </span>
-          <ChevronRight className="size-4 shrink-0" />
-        </button>
+        <VoucherDiscountRow
+          discountCodes={cart?.discountCodes}
+          onOpen={() => setDiscountPanelOpen(true)}
+        />
 
         <div className="flex items-center gap-3">
           <CartCheckbox
@@ -134,32 +127,12 @@ export function CartMainV2({
       </div>
 
       {discountPanelOpen && (
-        <div className="absolute inset-0 z-10 bg-background flex flex-col">
-          <button
-            type="button"
-            onClick={() => setDiscountPanelOpen(false)}
-            className="flex items-center gap-2 py-3 border-b border-neutral-300 font-medium"
-          >
-            <ChevronLeft className="size-4" />
-            Voucher / Discount
-          </button>
-          <div className="flex-1 overflow-y-auto py-4">
-            <CartDiscounts
-              discountCodes={cart?.discountCodes}
-              availableDiscounts={cartDiscounts}
-              canUseRewards={canUseRewards}
-            />
-          </div>
-          <Button
-            type="button"
-            size="lg"
-            variant="black-mint"
-            className="rounded-none w-full"
-            onClick={() => setDiscountPanelOpen(false)}
-          >
-            Done
-          </Button>
-        </div>
+        <VoucherPanelV2
+          discountCodes={cart?.discountCodes}
+          availableDiscounts={cartDiscounts}
+          canUseRewards={canUseRewards}
+          onClose={() => setDiscountPanelOpen(false)}
+        />
       )}
     </div>
   );

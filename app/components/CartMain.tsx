@@ -13,6 +13,7 @@ import {isVoucherLine} from '~/lib/cartVoucher';
 import {pushCartAbEvent, useCartVariant} from '~/lib/cartAbTest';
 import type {RootLoader} from '~/root';
 import {CartMainV2} from './cart-v2/CartMainV2';
+import {VoucherPanelV2} from '~/components/cart-v2/VoucherPanelV2';
 import {Button} from './ui/button';
 import {cn} from '~/lib/utils';
 
@@ -75,6 +76,7 @@ function CartMainOriginal({
   canUseRewards = false,
 }: CartMainProps) {
   const cart = useOptimisticCart(originalCart);
+  const [voucherPanelOpen, setVoucherPanelOpen] = useState(false);
 
   const allLines = cart?.lines?.nodes ?? [];
   const mainLines = allLines.filter(
@@ -93,7 +95,8 @@ function CartMainOriginal({
 
   return (
     <CartLineProvider>
-      <div className={className}>
+      {/* relative: the voucher panel covers the whole cart */}
+      <div className={`${className} relative`}>
         <CartEmpty hidden={linesCount} layout={layout} />
         <div className="cart-details">
           <div aria-labelledby="cart-lines">
@@ -115,11 +118,18 @@ function CartMainOriginal({
             <CartSummary
               cart={cart}
               layout={layout}
-              cartDiscounts={cartDiscounts}
-              canUseRewards={canUseRewards}
+              onOpenVouchers={() => setVoucherPanelOpen(true)}
             />
           )}
         </div>
+        {cartHasItems && voucherPanelOpen && (
+          <VoucherPanelV2
+            discountCodes={cart?.discountCodes}
+            availableDiscounts={cartDiscounts}
+            canUseRewards={canUseRewards}
+            onClose={() => setVoucherPanelOpen(false)}
+          />
+        )}
       </div>
     </CartLineProvider>
   );

@@ -1,7 +1,9 @@
 import type {LoaderFunctionArgs} from '@shopify/remix-oxygen';
 import {
   CART_DISCOUNTS_QUERY,
+  CODE_DISCOUNT_BY_CODE_QUERY,
   type CartDiscountOption,
+  type DiscountClass,
 } from '~/graphql/admin/CartDiscountsQuery';
 import {CUSTOMER_ID_QUERY} from '~/graphql/customer-account/CustomerIdQuery';
 
@@ -64,16 +66,111 @@ function cleanDiscountSummary(summary?: string | null): string | null {
  * and customers see the same date the discount shows in Shopify admin.
  */
 export function formatVoucherExpiry(endsAt?: string | null): string | null {
+  const formatted = formatVoucherDate(endsAt);
+  return formatted ? `Valid until ${formatted}` : null;
+}
+
+/** "31 Dec 2026" in Malaysia time, or null if there's no (valid) date. */
+export function formatVoucherDate(endsAt?: string | null): string | null {
   if (!endsAt) return null;
   const date = new Date(endsAt);
   if (Number.isNaN(date.getTime())) return null;
-  const formatted = date.toLocaleDateString('en-GB', {
+  return date.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     timeZone: 'Asia/Kuala_Lumpur',
   });
-  return `Valid until ${formatted}`;
+}
+
+const DISCOUNT_CLASSES: DiscountClass[] = ['PRODUCT', 'ORDER', 'SHIPPING'];
+
+/**
+ * A code discount from the Admin API (DiscountCodeBasic / FreeShipping /
+ * Bxgy, see CART_DISCOUNTS_QUERY) as a cart voucher option, or null if it
+ * has no code.
+ */
+export function toCartDiscountOption(discount: any): CartDiscountOption | null {
+  const code = discount?.codes?.nodes?.[0]?.code;
+  if (!code) return null;
+  const label = discount.title || discount.summary || code;
+  const summary = cleanDiscountSummary(discount.summary);
+  const minimum = discount.minimumRequirement;
+  return {
+    code,
+    label,
+    // Shopify's auto-generated summary (e.g. "5% off orders over RM50")
+    // — only worth showing as a subtitle when it says more than the label.
+    description: summary && summary !== label ? summary : null,
+    endsAt: discount.endsAt ?? null,
+    classes: ((discount.discountClasses ?? []) as string[]).filter(
+      (c): c is DiscountClass => DISCOUNT_CLASSES.includes(c as DiscountClass),
+    ),
+    combinesWith: {
+      product: Boolean(discount.combinesWith?.productDiscounts),
+      order: Boolean(discount.combinesWith?.orderDiscounts),
+      shipping: Boolean(discount.combinesWith?.shippingDiscounts),
+    },
+    minSpend: minimum?.greaterThanOrEqualToSubtotal?.amount ?? null,
+    minQuantity:
+      minimum?.greaterThanOrEqualToQuantity != null
+        ? Number(minimum.greaterThanOrEqualToQuantity)
+        : null,
+  };
+}
+
+export type DiscountCodeLookup = {
+  // Codes found, active right now.
+  discounts: CartDiscountOption[];
+  // Codes Shopify doesn't know, or that aren't active (expired/scheduled).
+  notFound: string[];
+  inactive: string[];
+};
+
+/**
+ * Looks up code discounts by code (codes the customer typed, or codes on
+ * the cart that aren't in their voucher list) so the cart can check their
+ * combinations before applying them. Never throws: a failed lookup leaves a
+ * code out of every list, and Shopify then decides when it's applied.
+ */
+export async function lookupDiscountCodes(
+  context: LoaderFunctionArgs['context'],
+  codes: string[],
+): Promise<DiscountCodeLookup> {
+  const result: DiscountCodeLookup = {discounts: [], notFound: [], inactive: []};
+  const {adminApiClient} = context;
+  if (!adminApiClient) return result;
+
+  await Promise.all(
+    codes.map(async (code) => {
+      try {
+        const {data, errors} = await adminApiClient.request(
+          CODE_DISCOUNT_BY_CODE_QUERY,
+          {variables: {code}, signal: AbortSignal.timeout(5000)},
+        );
+        if (errors) {
+          console.error(`Admin API errors looking up discount code ${code}:`, errors);
+          return;
+        }
+        const discount = data?.codeDiscountNodeByCode?.codeDiscount;
+        if (!discount) {
+          result.notFound.push(code);
+          return;
+        }
+        if (discount.status !== 'ACTIVE') {
+          result.inactive.push(code);
+          return;
+        }
+        const option = toCartDiscountOption(discount);
+        // codeDiscountNodeByCode matches any letter case; keep the code as
+        // entered so it lines up with what's on the cart.
+        if (option) result.discounts.push({...option, code});
+      } catch (error) {
+        console.error(`Failed to look up discount code ${code}:`, error);
+      }
+    }),
+  );
+  return result;
 }
 
 // Rejects if `promise` hasn't settled within `ms` — for clients like
@@ -213,14 +310,9 @@ export async function getCustomerVouchers(
 
     const options: CartDiscountOption[] = [];
     const addOption = (discount: any) => {
-      const code = discount?.codes?.nodes?.[0]?.code;
-      if (!code || options.some((o) => o.code === code)) return;
-      const label = discount.title || discount.summary || code;
-      const summary = cleanDiscountSummary(discount.summary);
-      // Shopify's auto-generated summary (e.g. "5% off orders over RM50")
-      // — only worth showing as a subtitle when it says more than the label.
-      const description = summary && summary !== label ? summary : null;
-      options.push({code, label, description, endsAt: discount.endsAt ?? null});
+      const option = toCartDiscountOption(discount);
+      if (!option || options.some((o) => o.code === option.code)) return;
+      options.push(option);
     };
 
     // Only discounts assigned to this customer — the query's customer_ids
