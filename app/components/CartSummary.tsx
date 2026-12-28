@@ -120,7 +120,7 @@ function CartCheckoutActions({
   );
 }
 
-function CartDiscounts({
+export function CartDiscounts({
   discountCodes,
   availableDiscounts = [],
   canUseRewards = false,

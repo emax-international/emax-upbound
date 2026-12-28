@@ -17,6 +17,12 @@ import type {CartDiscountOption} from '~/graphql/admin/CartDiscountsQuery';
 import {CART_MUTATE_FRAGMENT} from '~/lib/fragments';
 import {parseAbCartAttributes} from '~/lib/abTracking';
 import {syncVoucherLine} from '~/lib/cartVoucher';
+import {reconcileSelectedCheckout} from '~/lib/cartSelectedCheckout';
+import {
+  CART_VARIANT_ATTRIBUTE,
+  cartAbMode,
+  resolveCartVariant,
+} from '~/lib/cartAbTest';
 
 const CART_DISCOUNT_CODES_UPDATE_MUTATION = `#graphql
   mutation CartDiscountCodesUpdate(
@@ -137,6 +143,14 @@ export async function action({request, context}: ActionFunctionArgs) {
       // A/B test context (page version, ad source, GA4 IDs) → cart attributes,
       // so Shopify copies it onto the order. Never blocks the add itself.
       const abAttributes = parseAbCartAttributes(formData.get('cartAttributes'));
+      // Cart A/B test version, so orders can be compared by cart design
+      const cartVariant = resolveCartVariant(request, cartAbMode(context.env));
+      const currentCartVariant = result?.cart?.attributes?.find(
+        (a) => a.key === CART_VARIANT_ATTRIBUTE,
+      )?.value;
+      if (cartVariant && cartVariant !== currentCartVariant) {
+        abAttributes.push({key: CART_VARIANT_ATTRIBUTE, value: cartVariant});
+      }
       if (abAttributes.length > 0 && result?.cart?.id) {
         try {
           const abKeys = new Set(abAttributes.map((a) => a.key));
@@ -244,6 +258,8 @@ export async function action({request, context}: ActionFunctionArgs) {
 
 export async function loader({context}: LoaderFunctionArgs) {
   const {cart} = context;
+  // Drop items already bought through "checkout ticked items" (new cart UI)
+  await reconcileSelectedCheckout(context);
   return await cart.get();
 }
 

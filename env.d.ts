@@ -25,6 +25,9 @@ declare global {
     LOYALTY_API_KEY?: string;
     // 'true' opens rewards to every logged-in customer (see hasRewardsAccess)
     REWARDS_OPEN_TO_ALL?: string;
+    // Cart A/B test: 'split' (50/50), 'new' or 'original' (default) for
+    // everyone. See ~/lib/cartAbTest.ts
+    CART_AB_MODE?: string;
   }
 }
 
