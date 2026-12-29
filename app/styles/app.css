@@ -272,6 +272,45 @@ aside header .close:hover {
   max-height: calc(100vh - var(--cart-aside-summary-height-with-discount));
 }
 
+/*
+ * Cart drawer: the item list and the summary are stacked, and only the list
+ * scrolls. The summary used to be pinned over the list with a fixed height
+ * guess (250px), so once it grew (voucher card, discount chips) it covered
+ * the last items; on iOS Safari, 100vh (taller than the visible area)
+ * hid even more. 100dvh follows Safari's toolbar; 110px is the drawer's
+ * padding and header, as in the new cart (cart-v2).
+ */
+aside .cart-main,
+aside .cart-main.with-discount {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 110px);
+  max-height: none;
+  overflow: hidden;
+}
+
+aside .cart-details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+aside .cart-details > [aria-labelledby='cart-lines'] {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+aside .cart-summary-aside {
+  bottom: auto;
+  flex-shrink: 0;
+  position: static;
+  width: auto;
+}
+
 .cart-summary-page {
   position: relative;
 }

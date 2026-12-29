@@ -15,7 +15,7 @@ import { Button } from './ui/button';
 type CartLine = OptimisticCartLine<CartApiQueryFragment>;
 
 /** Pushes add_to_cart / remove_from_cart for a cart line (skips free gifts). */
-function trackLine(
+export function trackLine(
   event: 'add_to_cart' | 'remove_from_cart',
   line: CartLine,
   quantity: number,

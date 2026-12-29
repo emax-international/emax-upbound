@@ -25,10 +25,15 @@ function fill(template: string, values: Record<string, string>) {
   return template.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match);
 }
 
+type Money = {amount: string; currencyCode: string};
+
 export function CartVoucherProgress({
   cart,
+  total,
 }: {
   cart: OptimisticCart<CartApiQueryFragment | null>;
+  /** Amount to measure instead of the cart total (e.g. only ticked items). */
+  total?: Money | null;
 }) {
   const rootData = useRouteLoaderData<RootLoader>('root');
   if (!rootData?.cartVoucherCampaign) return null;
@@ -37,7 +42,7 @@ export function CartVoucherProgress({
     <Suspense fallback={null}>
       <Await resolve={rootData.cartVoucherCampaign} errorElement={null}>
         {(campaign) =>
-          campaign ? <VoucherCard cart={cart} campaign={campaign} /> : null
+          campaign ? <VoucherCard cart={cart} total={total} campaign={campaign} /> : null
         }
       </Await>
     </Suspense>
@@ -49,7 +54,7 @@ export function CartVoucherProgress({
  * being sent or the cart is reloading after it. All of them post to the
  * /cart route (with or without a locale prefix).
  */
-function useCartUpdating() {
+export function useCartUpdating() {
   return useFetchers().some(
     (f) => f.state !== 'idle' && /\/cart(\?|$)/.test(f.formAction ?? ''),
   );
@@ -57,16 +62,18 @@ function useCartUpdating() {
 
 function VoucherCard({
   cart,
+  total: totalOverride,
   campaign,
 }: {
   cart: OptimisticCart<CartApiQueryFragment | null>;
+  total?: Money | null;
   campaign: CartVoucherCampaign;
 }) {
   const updating = useCartUpdating();
 
   // Total after discounts. Shipping isn't in the cart, so it's never counted,
   // which should match a Flow condition on the order subtotal.
-  const total = cart?.cost?.totalAmount;
+  const total = totalOverride ?? cart?.cost?.totalAmount;
   if (!total?.amount || total.currencyCode !== CURRENCY) return null;
 
   const spent = parseFloat(total.amount);

@@ -23,6 +23,8 @@ import { GLOBAL_NEWSLETTER_POPUP_CMS_QUERY } from './graphql/cms/GlobalNewslette
 import tailwindCss from './styles/tailwind.css?url';
 import {GoogleTagManager} from '~/components/GoogleTagManager';
 import {loadCartVoucherCampaign} from '~/lib/cartVoucher';
+import {cartAbMode, resolveCartVariant} from '~/lib/cartAbTest';
+import {reconcileSelectedCheckout} from '~/lib/cartSelectedCheckout';
 
 export type RootLoader = typeof loader;
 
@@ -81,9 +83,16 @@ export async function loader(args: LoaderFunctionArgs) {
 
   const { storefront, env } = args.context;
 
+  const cartMode = cartAbMode(env);
+
   return {
     ...deferredData,
     ...criticalData,
+    // Cart A/B test (see ~/lib/cartAbTest.ts)
+    cartAb: {
+      mode: cartMode,
+      variant: resolveCartVariant(args.request, cartMode),
+    },
     publicStoreDomain: env.PUBLIC_STORE_DOMAIN,
     shop: getShopAnalytics({
       storefront,
@@ -181,7 +190,9 @@ function loadDeferredData({ context }: LoaderFunctionArgs) {
   const isLoggedIn = customerAccount.isLoggedIn();
 
   return {
-    cart: cart.get(),
+    // Once a "checkout ticked items" order is placed, take those items out
+    // of the main cart first (see ~/lib/cartSelectedCheckout.ts)
+    cart: reconcileSelectedCheckout(context).then(() => cart.get()),
     cartVoucherCampaign,
     isLoggedIn,
     footer,

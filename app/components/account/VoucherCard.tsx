@@ -5,6 +5,8 @@ import {cn} from '~/lib/utils';
 type VoucherCardProps = {
   title: string;
   description?: string | null;
+  // e.g. "Valid until 19 Mar 2027"; not shown when empty
+  expiry?: string | null;
   imageUrl?: string | null;
   footer: ReactNode;
   className?: string;
@@ -23,6 +25,7 @@ type VoucherCardProps = {
 export function VoucherCard({
   title,
   description,
+  expiry,
   imageUrl,
   footer,
   className,
@@ -46,6 +49,9 @@ export function VoucherCard({
           <p className="typo-body-l truncate">{title}</p>
           {description && (
             <p className="typo-caption-responsive text-mid-grey mt-0.5 truncate">{description}</p>
+          )}
+          {expiry && (
+            <p className="typo-caption-responsive text-mid-grey mt-0.5 truncate">{expiry}</p>
           )}
         </div>
         {onOpenDetails && (

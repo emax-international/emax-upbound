@@ -1,7 +1,7 @@
 import {CartForm, Image, useOptimisticCart, type OptimisticCartLine} from '@shopify/hydrogen';
 import {Fragment, useEffect, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {Link} from 'react-router';
+import {Link, useRouteLoaderData} from 'react-router';
 import type {CartApiQueryFragment} from 'types/storefrontapi.generated';
 import {useAside} from '~/components/Aside';
 import {CartLineProvider} from '~/components/CartLineContext';
@@ -10,6 +10,10 @@ import type {CartDiscountOption} from '~/graphql/admin/CartDiscountsQuery';
 import {CartSummary} from './CartSummary';
 import {CartVoucherLine} from './CartVoucherLine';
 import {isVoucherLine} from '~/lib/cartVoucher';
+import {pushCartAbEvent, useCartVariant} from '~/lib/cartAbTest';
+import type {RootLoader} from '~/root';
+import {CartMainV2} from './cart-v2/CartMainV2';
+import {VoucherPanelV2} from '~/components/cart-v2/VoucherPanelV2';
 import {Button} from './ui/button';
 import {cn} from '~/lib/utils';
 
@@ -46,13 +50,33 @@ function findGiftLine(line: CartLine, allLines: CartLine[]): CartLine | null {
   );
 }
 
-export function CartMain({
+/**
+ * The cart (drawer and /cart page). Shows the original design or the
+ * redesign (CartMainV2) depending on the cart A/B test (~/lib/cartAbTest.ts).
+ */
+export function CartMain(props: CartMainProps) {
+  const variant = useCartVariant();
+  const rootData = useRouteLoaderData<RootLoader>('root');
+  const {type} = useAside();
+  const visible = props.layout === 'page' || type === 'cart';
+  const inTest = rootData?.cartAb?.mode === 'split';
+
+  // GA4: which cart version was seen (only while the test is running)
+  useEffect(() => {
+    if (visible && inTest) pushCartAbEvent('cart_ab_view', variant);
+  }, [visible, inTest, variant]);
+
+  return variant === 'new' ? <CartMainV2 {...props} /> : <CartMainOriginal {...props} />;
+}
+
+function CartMainOriginal({
   layout,
   cart: originalCart,
   cartDiscounts = [],
   canUseRewards = false,
 }: CartMainProps) {
   const cart = useOptimisticCart(originalCart);
+  const [voucherPanelOpen, setVoucherPanelOpen] = useState(false);
 
   const allLines = cart?.lines?.nodes ?? [];
   const mainLines = allLines.filter(
@@ -71,7 +95,8 @@ export function CartMain({
 
   return (
     <CartLineProvider>
-      <div className={className}>
+      {/* relative: the voucher panel covers the whole cart */}
+      <div className={`${className} relative`}>
         <CartEmpty hidden={linesCount} layout={layout} />
         <div className="cart-details">
           <div aria-labelledby="cart-lines">
@@ -93,11 +118,18 @@ export function CartMain({
             <CartSummary
               cart={cart}
               layout={layout}
-              cartDiscounts={cartDiscounts}
-              canUseRewards={canUseRewards}
+              onOpenVouchers={() => setVoucherPanelOpen(true)}
             />
           )}
         </div>
+        {cartHasItems && voucherPanelOpen && (
+          <VoucherPanelV2
+            discountCodes={cart?.discountCodes}
+            availableDiscounts={cartDiscounts}
+            canUseRewards={canUseRewards}
+            onClose={() => setVoucherPanelOpen(false)}
+          />
+        )}
       </div>
     </CartLineProvider>
   );
