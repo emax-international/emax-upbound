@@ -61,13 +61,13 @@ function cleanDiscountSummary(summary?: string | null): string | null {
 }
 
 /**
- * "Valid until 19 Mar 2027" for a voucher's end date, or null if it has
- * none. Always in Malaysia time, so the server render and the browser agree
+ * "Valid until 19 Mar 2027" for a voucher's end date, or "No Expiry" if it
+ * has none. Always in Malaysia time, so the server render and the browser agree
  * and customers see the same date the discount shows in Shopify admin.
  */
-export function formatVoucherExpiry(endsAt?: string | null): string | null {
+export function formatVoucherExpiry(endsAt?: string | null): string {
   const formatted = formatVoucherDate(endsAt);
-  return formatted ? `Valid until ${formatted}` : null;
+  return formatted ? `Valid until ${formatted}` : 'No Expiry';
 }
 
 /** "31 Dec 2026" in Malaysia time, or null if there's no (valid) date. */

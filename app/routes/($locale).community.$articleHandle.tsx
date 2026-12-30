@@ -88,23 +88,39 @@ export default function CommunityArticle() {
  const authorName =
   article.author_name?.value || '';
   return (
-    <div>
-      <Image
-        data={image ?? undefined}
-        className="hidden lg:block w-full h-[500px] md:h-[600px] lg:h-[700px] object-cover rounded-b-3xl"
-        draggable={false}
-        sizes="100vw"
-      />
-      <div className="max-w-5xl mx-auto page-py page-px">
-
-        <div className="max-w-5xl mx-auto px-6 mb-6 text-sm text-center">
+    <div className="page-py page-px">
+      {/* Title + author first, below the logo / menu bar */}
+      <header className="max-w-5xl mx-auto text-center mb-8 md:mb-12">
+        <h1 className="typo-h1">{title}</h1>
         {authorName && (
-          <p className="uppercase tracking-wide">
-            By <span className="">{authorName}</span>
+          <p className="mt-4 text-sm uppercase tracking-wide">
+            By <span>{authorName}</span>
           </p>
         )}
         {/* <p>{publishedDate}</p> */}
-      </div>
+      </header>
+
+      {/* The whole photo, never cropped, on every screen size. A tall photo
+          is kept within 85% of the screen height (its width is capped to
+          match, so it keeps its shape). */}
+      {image && (
+        <Image
+          data={image}
+          className="block mx-auto h-auto rounded-3xl"
+          style={
+            image.width && image.height
+              ? {
+                  width: '100%',
+                  maxWidth: `min(72rem, calc(85vh * ${image.width} / ${image.height}))`,
+                }
+              : {width: '100%', maxWidth: '72rem'}
+          }
+          draggable={false}
+          sizes="(min-width: 1200px) 1152px, 100vw"
+        />
+      )}
+
+      <div className="max-w-5xl mx-auto mt-10 md:mt-16">
         {/* Article Content */}
         <article className="prose prose-invert prose-lg max-w-none">
           <HtmlContentBlock contentHtml={contentHtml} />

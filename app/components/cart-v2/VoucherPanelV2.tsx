@@ -378,7 +378,9 @@ function VoucherCard({option, checked, disabled, note, noteIsError, onChange}: C
         <span className="rounded-sm bg-black text-mint text-xs font-medium uppercase px-2 py-0.5">
           {option.code}
         </span>
-        {expiry && <span className="text-xs text-mid-grey">Expires {expiry}</span>}
+        <span className="text-xs text-mid-grey">
+          {expiry ? `Expires ${expiry}` : 'No Expiry'}
+        </span>
       </div>
       <CardNote note={note} isError={noteIsError} />
     </li>
