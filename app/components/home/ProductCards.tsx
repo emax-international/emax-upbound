@@ -89,20 +89,13 @@ function ProductCard({card}: {card: ProductCardFragment}) {
   const name = product.title;
   const label = card.label?.value?.trim();
   const url = `/products/${product.handle}`;
-  // The frame takes the first image's own shape (no cropping)
-  const first = images[0];
-  const frameRatio =
-    first?.width && first?.height
-      ? `${first.width} / ${first.height}`
-      : '4 / 3';
-
   return (
     <article className="group flex flex-col h-full">
+      {/* Every card has the same 4:5 frame; images fill it (object-cover) */}
       <Link
         to={url}
         prefetch="intent"
-        className="relative block overflow-hidden rounded-2xl bg-neutral-100"
-        style={{aspectRatio: frameRatio}}
+        className="relative block aspect-[4/5] overflow-hidden rounded-2xl bg-neutral-100"
       >
         <CardImages images={images} />
         {label && (
