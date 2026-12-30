@@ -1,5 +1,5 @@
 import {CartForm} from '@shopify/hydrogen';
-import {Loader2, Truck} from 'lucide-react';
+import {ArrowLeft, Loader2, Truck} from 'lucide-react';
 import {useEffect, useRef, useState} from 'react';
 import {useFetcher} from 'react-router';
 import type {CartApiQueryFragment} from 'types/storefrontapi.generated';
@@ -184,7 +184,7 @@ export function VoucherPanelV2({
           aria-label="Back to cart"
           className="shrink-0 hover:opacity-60 transition-opacity"
         >
-          <BackArrowIcon className="h-9 w-auto" />
+          <ArrowLeft className="size-6 text-black" strokeWidth={2} />
         </button>
         <h2 className="text-sm font-medium uppercase tracking-wide text-right">
           Select voucher / discount
@@ -281,25 +281,6 @@ export function VoucherPanelV2({
         </button>
       </footer>
     </div>
-  );
-}
-
-/** Back arrow from the design: a circle with a long arrow pointing left. */
-function BackArrowIcon({className}: {className?: string}) {
-  return (
-    <svg
-      viewBox="0 0 64 50"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden
-      className={className}
-    >
-      <circle cx="24.6895" cy="24.6895" r="24.1894" stroke="currentColor" />
-      <path
-        d="M63.7773 24.6914L63.7773 24.1914L16.3986 24.1914L16.3986 24.6914L16.3986 25.1914L63.7773 25.1914L63.7773 24.6914ZM16.045 24.3378C15.8497 24.5331 15.8497 24.8497 16.045 25.045L19.227 28.2269C19.4222 28.4222 19.7388 28.4222 19.9341 28.2269C20.1293 28.0317 20.1293 27.7151 19.9341 27.5198L17.1057 24.6914L19.9341 21.863C20.1293 21.6677 20.1293 21.3511 19.9341 21.1559C19.7388 20.9606 19.4222 20.9606 19.227 21.1559L16.045 24.3378Z"
-        fill="currentColor"
-      />
-    </svg>
   );
 }
 
