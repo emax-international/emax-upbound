@@ -113,17 +113,19 @@ function ComparisonTable({reference, buyNow}: ComparisonTableProps) {
             className="@container isolate overflow-x-auto pt-14 lg:pt-20 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <table
-              // lg: fixed layout, a narrow label column and equal value columns
+              // lg: fixed layout, a label column wide enough for one-word labels
+              // ("Electrolytes") and equal value columns. Words wrap only at
+              // spaces; one is only broken if it can't fit its cell at all.
               style={
-                {'--value-col': `${84 / columnCount}%`} as React.CSSProperties
+                {'--value-col': `${80 / columnCount}%`} as React.CSSProperties
               }
-              className="w-full lg:table-fixed border-separate border-spacing-0 text-xs lg:text-sm xl:text-base leading-snug text-left wrap-break-word hyphens-auto"
+              className="w-full lg:table-fixed border-separate border-spacing-0 text-xs lg:text-sm xl:text-base leading-snug text-left wrap-break-word"
             >
               <thead>
                 <tr>
                   <th
                     className={cn(
-                      'bg-white rounded-tl-lg lg:w-[16%]',
+                      'bg-white rounded-tl-lg lg:w-[20%]',
                       frozenLabel,
                     )}
                   />
