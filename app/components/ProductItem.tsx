@@ -1,4 +1,5 @@
 import { Image, Money } from '@shopify/hydrogen';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type {
   CollectionItemFragment,
@@ -23,6 +24,111 @@ function parseGiftValue(raw: string): string[] {
   }
 }
 
+type CardProduct = CollectionItemFragment | ProductItemFragment;
+type CardImage = NonNullable<CardProduct['featuredImage']>;
+
+/** Tag prefix for the card's label: a "label:Popular" tag shows "POPULAR". */
+export const PRODUCT_LABEL_TAG_PREFIX = 'label:';
+
+function productLabel(tags: string[] = []): string | null {
+  const tag = tags.find((t) =>
+    t.toLowerCase().startsWith(PRODUCT_LABEL_TAG_PREFIX),
+  );
+  return tag?.slice(PRODUCT_LABEL_TAG_PREFIX.length).trim() || null;
+}
+
+/** The featured image first, then the product's other images. */
+function cardImages(product: CardProduct): CardImage[] {
+  const all = product.images?.nodes ?? [];
+  const featured = product.featuredImage;
+  if (!featured) return all;
+  return [featured, ...all.filter((img) => img.url !== featured.url)];
+}
+
+/**
+ * The card's images. With a mouse: hovering shows the second image. On
+ * touch screens (no hover): the images slide on their own every few
+ * seconds while the card is on screen, with dots below. Respects
+ * "reduce motion".
+ */
+function ProductCardImages({
+  images,
+  title,
+  loading,
+}: {
+  images: CardImage[];
+  title: string;
+  loading?: 'eager' | 'lazy';
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  const [autoSlide, setAutoSlide] = useState(false);
+  const count = images.length;
+
+  // Auto slide only on touch screens, while the card is visible
+  useEffect(() => {
+    if (count < 2 || !ref.current) return;
+    const touch = window.matchMedia('(hover: none)');
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (!touch.matches || calm.matches) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setAutoSlide(entry.isIntersecting),
+      {threshold: 0.5},
+    );
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [count]);
+
+  useEffect(() => {
+    if (!autoSlide) return;
+    const timer = window.setInterval(
+      () => setActive((i) => (i + 1) % count),
+      3000,
+    );
+    return () => window.clearInterval(timer);
+  }, [autoSlide, count]);
+
+  if (!count) return null;
+
+  return (
+    <div ref={ref} className="relative">
+      {images.map((img, i) => (
+        <Image
+          key={img.id ?? img.url}
+          alt={img.altText || title}
+          aspectRatio="400/520"
+          data={img}
+          loading={i === 0 ? loading : 'lazy'}
+          sizes="(min-width: 45em) 400px, 100vw"
+          aria-hidden={i === active ? undefined : true}
+          className={cn(
+            'transition-opacity duration-500',
+            i > 0 && 'absolute inset-0 w-full h-full object-cover',
+            i === 0 || i === active ? 'opacity-100' : 'opacity-0',
+            // Mouse hover: show the 2nd image (Tailwind's hover only applies
+            // on devices that can hover)
+            i === 1 && active === 0 && 'group-hover/card:opacity-100',
+          )}
+        />
+      ))}
+      {autoSlide && (
+        <div className="absolute bottom-3 inset-x-0 flex justify-center gap-1.5" aria-hidden>
+          {images.map((img, i) => (
+            <span
+              key={img.id ?? img.url}
+              className={cn(
+                'size-1.5 rounded-full transition-colors',
+                i === active ? 'bg-black' : 'bg-black/25',
+              )}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ProductItem({
   product,
   loading,
@@ -32,6 +138,8 @@ export function ProductItem({
 }) {
   const variantUrl = useVariantUrl(product.handle);
   const image = product.featuredImage;
+  const images = cardImages(product);
+  const label = productLabel(product.tags);
   const compareAtPrice = parseFloat(
     product.compareAtPriceRange?.minVariantPrice?.amount ?? '0',
   );
@@ -48,7 +156,7 @@ export function ProductItem({
   return (
     <div className="product-item flex flex-col gap-5 text-center max-w-[400px]">
       <Link
-        className="flex-1"
+        className="flex-1 group/card"
         key={product.id}
         prefetch="intent"
         to={variantUrl}
@@ -56,14 +164,23 @@ export function ProductItem({
         <div className="space-y-4">
           {image && (
             <div className="relative rounded-3xl overflow-clip">
-              <Image
-                alt={image.altText || product.title}
-                aspectRatio="400/520"
-                data={image}
+              <ProductCardImages
+                images={images}
+                title={product.title}
                 loading={loading}
-                sizes="(min-width: 45em) 400px, 100vw"
               />
-              {/* discount / bestseller / sold out */}
+              {/* Label from a "label:" product tag, e.g. label:Popular */}
+              {label && (
+                <span
+                  className={cn(
+                    'absolute top-4 left-4 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide',
+                    label.toLowerCase() === 'new' ? 'bg-white text-black' : 'bg-mint text-black',
+                  )}
+                >
+                  {label}
+                </span>
+              )}
+              {/* discount / sold out */}
               <div className="absolute top-6 right-6">
                 {soldOut ? (
                   <p className="typo-body-l text-neutral">Sold Out</p>
@@ -71,16 +188,12 @@ export function ProductItem({
                   <p className="typo-body-l text-orange">
                     {discountPercentage}% Off
                   </p>
-                ) : (
-                  // <></>
-                  // TODO: decide how to determine bestseller
-                  <p className="typo-body-l text-secondary-green">Bestseller</p>
-                )}
+                ) : null}
               </div>
             </div>
           )}
           <div className="space-y-2 flex-1">
-            <p className="typo-body-l">{product.title}</p>
+            <p className="typo-body-l font-semibold">{product.title}</p>
             <p className="text-mid-grey">{product.productType}</p>
             <div className="flex justify-center gap-3">
               {hasDiscount && (
