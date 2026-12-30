@@ -8,7 +8,7 @@ import {
   CollectionTabs,
 } from '~/components/collections/CollectionTabs';
 import {EmptyResult} from '~/components/EmptyResult';
-import { filterListedProducts } from '~/lib/productVisibility';
+import { fetchListedProducts } from '~/lib/productVisibility';
 
 export const meta: MetaFunction<typeof loader> = () => {
   return [{title: `Upbound | Products`}];
@@ -33,15 +33,19 @@ async function loadCriticalData({context, request}: LoaderFunctionArgs) {
     pageBy: 8,
   });
 
-  const [{products}] = await Promise.all([
-    storefront.query(CATALOG_QUERY, {
-      variables: {...paginationVariables},
-    }),
-    // Add other queries here, so that they are loaded in parallel
-  ]);
- return {
-   products: filterListedProducts(products),
-};
+  // Hidden / staging products are left out; short pages are topped up from
+  // the next batch so "Load more" never leads to an empty page
+  const products = await fetchListedProducts(
+    paginationVariables,
+    async (variables) =>
+      (await storefront.query(CATALOG_QUERY, {variables})).products,
+  );
+
+  if (!products) {
+    throw new Response('Products could not be loaded', {status: 500});
+  }
+
+  return {products};
 }
 
 /**
