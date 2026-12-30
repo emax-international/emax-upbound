@@ -87,11 +87,9 @@ export default function AccountRewardsIndex() {
                 ))}
               </div>
             )}
-            {detailsVoucher.endsAt && (
-              <p className="typo-caption-responsive text-mid-grey">
-                {formatVoucherExpiry(detailsVoucher.endsAt)}
-              </p>
-            )}
+            <p className="typo-caption-responsive text-mid-grey">
+              {formatVoucherExpiry(detailsVoucher.endsAt)}
+            </p>
             <DialogFooter>
               <CopyCodeButton code={detailsVoucher.code} className="w-full" />
             </DialogFooter>
