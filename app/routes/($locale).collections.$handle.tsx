@@ -1,13 +1,13 @@
 import {redirect, type LoaderFunctionArgs} from '@shopify/remix-oxygen';
-import {Await, Link, useLoaderData, type MetaFunction} from 'react-router';
+import {useLoaderData, type MetaFunction} from 'react-router';
 import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 import {ProductItem} from '~/components/ProductItem';
-import {Suspense, useState} from 'react';
-import {COLLECTIONS_HANDLE_QUERY} from './($locale).collections.all';
-import {motion} from 'motion/react';
-import {Button} from '~/components/ui/button';
+import {
+  COLLECTION_TABS_QUERY,
+  CollectionTabs,
+} from '~/components/collections/CollectionTabs';
 import {EmptyResult} from '~/components/EmptyResult';
 import {filterListedProducts} from '~/lib/productVisibility';
 
@@ -78,124 +78,26 @@ async function loadCriticalData({
  * fetched after the initial page load. If it's unavailable, the page should still 200.
  * Make sure to not throw any errors here, as it will cause the page to 500.
  */
-function loadDeferredData({context, request}: LoaderFunctionArgs) {
-  const paginationVariables = getPaginationVariables(request);
-
-  const collectionHandles = context.storefront
-    .query(COLLECTIONS_HANDLE_QUERY, {
-      variables: paginationVariables,
-    })
+function loadDeferredData({context}: LoaderFunctionArgs) {
+  const collectionTabs = context.storefront
+    .query(COLLECTION_TABS_QUERY)
     .catch((error) => {
       console.error(error);
       return null;
     });
 
-  return {collectionHandles};
+  return {collectionTabs};
 }
 
 export default function Collection() {
-  const {collectionHandles, collection} = useLoaderData<typeof loader>();
-  const [isExpanded, setIsExpanded] = useState(true);
+  const {collectionTabs, collection} = useLoaderData<typeof loader>();
 
   return (
     <div className="collection page-py page-px">
-      {/* expandable collection handle filter */}
-      {/* only renders if product > 2 */}
-      {collection?.products?.nodes?.length > 2 ? (
-        <div className="flex items-center justify-center my-[48px] flex-wrap gap-2 md:gap-0">
-          <Button
-            className="justify-self-center"
-            onClick={() => setIsExpanded(!isExpanded)}
-          >
-            How are you feeling?
-          </Button>
-          <Suspense>
-            <Await resolve={collectionHandles}>
-              {(response) => (
-                <>
-                  {/* mobile */}
-                  <motion.div
-                    className="flex md:hidden gap-2 overflow-hidden flex-wrap justify-center"
-                    layout
-                    initial={{opacity: 0, scale: 0.8}}
-                    animate={{
-                      opacity: isExpanded ? 1 : 0,
-                      scale: isExpanded ? 1 : 0.8,
-                      height: isExpanded ? 'auto' : 0,
-                    }}
-                    transition={{
-                      type: 'spring',
-                      stiffness: 300,
-                      damping: 25,
-                    }}
-                  >
-                    {response
-                      ? response.collections.nodes.map((_collection) => (
-                          <Link
-                            key={_collection.id}
-                            to={`/collections/${_collection.handle}`}
-                            prefetch="intent"
-                          >
-                            <Button
-                              size="sm"
-                              variant={
-                                collection.handle === _collection.handle
-                                  ? 'gradient'
-                                  : 'default'
-                              }
-                            >
-                              {_collection.title}
-                            </Button>
-                          </Link>
-                        ))
-                      : null}
-                  </motion.div>
-                  {/* desktop */}
-                  <motion.div
-                    className="hidden md:flex gap-2 overflow-hidden"
-                    layout
-                    initial={{opacity: 0, scale: 0.8, marginLeft: 0}}
-                    animate={{
-                      opacity: isExpanded ? 1 : 0,
-                      scale: isExpanded ? 1 : 0.8,
-                      marginLeft: isExpanded ? 8 : 0,
-                      width: isExpanded ? 'auto' : 0,
-                    }}
-                    transition={{
-                      type: 'spring',
-                      stiffness: 300,
-                      damping: 25,
-                    }}
-                  >
-                    {response
-                      ? response.collections.nodes.map((_collection) => (
-                          <Link
-                            key={_collection.id}
-                            to={`/collections/${_collection.handle}`}
-                            prefetch="intent"
-                          >
-                            <Button
-                              size="sm"
-                              variant={
-                                collection.handle === _collection.handle
-                                  ? 'gradient'
-                                  : 'default'
-                              }
-                            >
-                              {_collection.title}
-                            </Button>
-                          </Link>
-                        ))
-                      : null}
-                  </motion.div>
-                </>
-              )}
-            </Await>
-          </Suspense>
-        </div>
-      ) : (
-        <div className="h-[24px]" />
-      )}
+      <CollectionTabs
+        collections={collectionTabs}
+        activeHandle={collection.handle}
+      />
       {collection?.products?.nodes?.length > 0 ? (
         <PaginatedResourceSection
           connection={collection.products}
@@ -239,6 +141,15 @@ const PRODUCT_ITEM_FRAGMENT = `#graphql
     tags
     handle
     title
+    images(first: 5) {
+      nodes {
+        id
+        altText
+        url
+        width
+        height
+      }
+    }
     featuredImage {
       id
       altText
@@ -275,7 +186,6 @@ const PRODUCT_ITEM_FRAGMENT = `#graphql
       }
     }
     productType
-    totalInventory
   }
 ` as const;
 
