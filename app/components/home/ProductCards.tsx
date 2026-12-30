@@ -98,6 +98,7 @@ function ProductCard({card}: {card: ProductCardFragment}) {
 
   return (
     <article className="group flex flex-col h-full">
+      {/* Every card has the same 4:5 frame; images fill it (object-cover) */}
       <Link
         to={url}
         prefetch="intent"
