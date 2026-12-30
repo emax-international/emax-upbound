@@ -4,9 +4,9 @@ import {
   useAnalytics,
   useOptimisticCart,
 } from '@shopify/hydrogen';
-import {Menu} from 'lucide-react';
+import {Menu, User, X} from 'lucide-react';
 import {AnimatePresence, motion} from 'motion/react';
-import {Fragment, Suspense, useEffect, useState} from 'react';
+import {Suspense, useEffect, useState} from 'react';
 import {Await, NavLink, useAsyncValue, useLocation} from 'react-router';
 import type {
   CartApiQueryFragment,
@@ -111,81 +111,63 @@ export function HeaderMenu({
 }) {
   const {close} = useAside();
 
-  // Use Tailwind classes based on viewport
-  const navClassName =
-    viewport === 'desktop'
-      ? 'hidden lg:flex items-center gap-1'
-      : 'flex flex-col gap-4 lg:hidden items-center';
+  const items = (menu || FALLBACK_HEADER_MENU).items.flatMap((item) => {
+    if (!item.url) return [];
+    // if the url is internal, we strip the domain
+    const url =
+      item.url.includes('myshopify.com') ||
+      item.url.includes(publicStoreDomain) ||
+      item.url.includes(primaryDomainUrl)
+        ? new URL(item.url).pathname
+        : item.url;
+    return [{id: item.id, title: item.title, url}];
+  });
+
+  // Mobile: a plain left-aligned list in the dropdown panel; the links come
+  // from the Shopify header menu (order and items are set there). Sign in /
+  // Account is the person icon in the bar.
+  if (viewport === 'mobile') {
+    return (
+      <nav className="flex flex-col items-start gap-4 lg:hidden" role="navigation">
+        {items.map((item) => (
+          <NavLink
+            key={item.id}
+            end
+            onClick={close}
+            prefetch="intent"
+            to={item.url}
+            className={({isActive, isPending}) =>
+              cn(
+                'text-2xl leading-tight capitalize text-black',
+                isActive && 'underline underline-offset-4',
+                isPending && 'text-mid-grey',
+              )
+            }
+          >
+            {item.title}
+          </NavLink>
+        ))}
+      </nav>
+    );
+  }
 
   return (
-    <nav className={navClassName} role="navigation">
-      {(menu || FALLBACK_HEADER_MENU).items.map((item) => {
-        if (!item.url) return null;
-
-        // if the url is internal, we strip the domain
-        const url =
-          item.url.includes('myshopify.com') ||
-          item.url.includes(publicStoreDomain) ||
-          item.url.includes(primaryDomainUrl)
-            ? new URL(item.url).pathname
-            : item.url;
-        return (
-          <Fragment key={item.id}>
-            <NavLink
-              className="header-menu-item"
-              end
-              onClick={close}
-              prefetch="intent"
-              style={activeLinkStyle}
-              to={url}
-            >
-              {viewport === 'desktop' ? (
-                <Button size="sm" variant="glass-default">
-                  {item.title}
-                </Button>
-              ) : (
-                <Button size="lg" variant="link">
-                  <p className="typo-display-l capitalize">{item.title}</p>
-                </Button>
-              )}
-            </NavLink>
-            {viewport === 'mobile' && item.title.toLowerCase() === 'shop' && (
-              <NavLink
-                className="header-menu-item"
-                end
-                onClick={close}
-                prefetch="intent"
-                style={activeLinkStyle}
-                to="/account"
-              >
-                <Button size="lg" variant="link">
-                  <p className="typo-display-l capitalize">
-                    <Suspense fallback="Sign in">
-                      <Await resolve={isLoggedIn} errorElement="Sign in">
-                        {(isLoggedIn) => (isLoggedIn ? 'Account' : 'Sign in')}
-                      </Await>
-                    </Suspense>
-                  </p>
-                </Button>
-              </NavLink>
-            )}
-          </Fragment>
-        );
-      })}
-      {viewport === 'mobile' && (
+    <nav className="hidden lg:flex items-center gap-1" role="navigation">
+      {items.map((item) => (
         <NavLink
+          key={item.id}
           className="header-menu-item"
           end
           onClick={close}
           prefetch="intent"
           style={activeLinkStyle}
-          to="/store-locator"
+          to={item.url}
         >
-          <Button size="lg" variant="link">
-            <p className="typo-display-l capitalize">Find Us</p>
+          <Button size="sm" variant="glass-default">
+            {item.title}
           </Button>
         </NavLink>
-      )}
+      ))}
     </nav>
   );
 }
@@ -238,49 +220,50 @@ export function HeaderMobile({
   hideMenu,
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const location = useLocation();
 
   // Close menu when route changes
   useEffect(() => {
     setIsMenuOpen(false);
-    setIsSearchOpen(false);
   }, [location.pathname]);
-
-  // reset search state whenever menu closed
-  useEffect(() => {
-    if (!isMenuOpen) setIsSearchOpen(false);
-  }, [isMenuOpen]);
 
   return (
     <div className="relative">
-      {/* background blur overlay */}
-      <AnimatePresence>
-        {isMenuOpen && (
-          <motion.div
-            initial={{opacity: 0}}
-            animate={{opacity: 1}}
-            exit={{opacity: 0}}
-            transition={{duration: 0.3}}
-            className="fixed w-dvw h-dvh inset-0 z-0 backdrop-blur-3xl"
-            onClick={() => setIsMenuOpen(false)}
-          />
-        )}
-      </AnimatePresence>
-      <div className="p-2 rounded-xl bg-mid-grey/40 backdrop-blur-2xl">
-        {/* Mobile menu toggle button */}
+      {/* Tapping anywhere outside the panel closes the menu; the page stays
+          visible behind it */}
+      {isMenuOpen && (
+        <div
+          className="fixed inset-0 z-0"
+          aria-hidden
+          onClick={() => setIsMenuOpen(false)}
+        />
+      )}
+      <div className="relative p-2 rounded-xl bg-mid-grey/20 backdrop-blur-lg">
+        {/* Menu + account | logo | cart */}
         <div className="flex justify-between items-center relative">
           {hideMenu ? (
             <div />
           ) : (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="!px-2"
-            >
-              <Menu size={14} />
-            </Button>
+            <div className="flex items-center">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                className="!px-2"
+                aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={isMenuOpen}
+              >
+                {isMenuOpen ? <X size={16} /> : <Menu size={16} />}
+              </Button>
+              <NavLink
+                prefetch="intent"
+                to="/account"
+                className="flex items-center justify-center p-2"
+                aria-label="Account"
+              >
+                <User size={16} strokeWidth={1.75} />
+              </NavLink>
+            </div>
           )}
           <NavLink
             prefetch="intent"
@@ -296,61 +279,25 @@ export function HeaderMobile({
           </NavLink>
           {hideMenu ? <div className="h-8" /> : <CartToggle cart={cart} />}
         </div>
+        {/* Dropdown: grows down from the bar, only as tall as its links */}
         <AnimatePresence>
           {isMenuOpen && (
             <motion.div
               initial={{opacity: 0, height: 0}}
-              animate={{
-                opacity: 1,
-                height: '80dvh',
-              }}
-              exit={{
-                opacity: 0,
-                height: 0,
-              }}
-              transition={{
-                type: 'spring',
-                damping: 15,
-                duration: 0.3,
-              }}
-              className="flex flex-col items-center justify-center max-h-[650px]"
+              animate={{opacity: 1, height: 'auto'}}
+              exit={{opacity: 0, height: 0}}
+              transition={{duration: 0.25, ease: 'easeOut'}}
+              className="overflow-hidden"
             >
-              <AnimatePresence>
-                {!isSearchOpen && (
-                  <motion.div
-                    initial={{opacity: 0, height: 0, y: 0}}
-                    animate={{
-                      opacity: 1,
-                      height: 'auto',
-                      // y: 24,
-                    }}
-                    exit={{opacity: 0, height: 0, y: 0}}
-                  >
-                    <HeaderMenu
-                      menu={header.menu}
-                      viewport="mobile"
-                      primaryDomainUrl={header.shop.primaryDomain.url}
-                      publicStoreDomain={publicStoreDomain}
-                      isLoggedIn={isLoggedIn}
-                    />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-              <motion.div
-                animate={{
-                  y: isSearchOpen ? 24 : 40,
-                  transition: {
-                    type: 'spring',
-                    damping: 12,
-                    duration: 0.3,
-                  },
-                }}
-              >
-                {/* <HeaderSearch
-                viewport="mobile"
-                onSearchOpenChange={setIsSearchOpen}
-              /> */}
-              </motion.div>
+              <div className="px-5 pt-8 pb-24">
+                <HeaderMenu
+                  menu={header.menu}
+                  viewport="mobile"
+                  primaryDomainUrl={header.shop.primaryDomain.url}
+                  publicStoreDomain={publicStoreDomain}
+                  isLoggedIn={isLoggedIn}
+                />
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
