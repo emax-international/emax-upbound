@@ -9,7 +9,8 @@ import {
   CollectionTabs,
 } from '~/components/collections/CollectionTabs';
 import {EmptyResult} from '~/components/EmptyResult';
-import {filterListedProducts} from '~/lib/productVisibility';
+import {fetchListedProducts} from '~/lib/productVisibility';
+import type {CollectionQuery} from 'types/storefrontapi.generated';
 
 export const meta: MetaFunction<typeof loader> = ({data}) => {
   return [{title: `Upbound | ${data?.collection.title ?? ''} Collection`}];
@@ -44,19 +45,22 @@ async function loadCriticalData({
     throw redirect('/collections');
   }
 
-  const [{collection}] = await Promise.all([
-    storefront.query(COLLECTION_QUERY, {
-      variables: {handle, ...paginationVariables},
-      // Add other queries here, so that they are loaded in parallel
-    }),
-  ]);
+  // Hidden / staging products are left out; short pages are topped up from
+  // the next batch so "Load more" never leads to an empty page
+  const found: {collection?: CollectionQuery['collection']} = {};
+  const products = await fetchListedProducts(
+    paginationVariables,
+    async (variables) => {
+      const result = await storefront.query(COLLECTION_QUERY, {
+        variables: {handle, ...variables},
+      });
+      found.collection ??= result.collection;
+      return result.collection?.products;
+    },
+  );
 
-  const testResponse = await storefront.query(COLLECTION_QUERY, {
-    variables: {handle, ...paginationVariables},
-    // Add other queries here, so that they are loaded in parallel
-  });
-
-  if (!collection) {
+  const {collection} = found;
+  if (!collection || !products) {
     throw new Response(`Collection ${handle} not found`, {
       status: 404,
     });
@@ -68,7 +72,7 @@ async function loadCriticalData({
   return {
     collection: {
       ...collection,
-      products: filterListedProducts(collection.products),
+      products,
     },
   };
 }

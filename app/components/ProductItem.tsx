@@ -220,6 +220,7 @@ export function ProductItem({
       </Link>
       <AddToCartButton
         size="sm"
+        buttonClassName="hover:bg-black hover:text-mint"
         disabled={soldOut}
         lines={
           soldOut

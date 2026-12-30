@@ -21,7 +21,6 @@ import {
   SearchFormPredictive,
 } from '~/components/SearchFormPredictive';
 import { SearchResultsPredictive } from '~/components/SearchResultsPredictive';
-import { cn } from '~/lib/utils';
 import { isVoucherLine } from '~/lib/cartVoucher';
 import Banner, {type RouteBanner} from './cms/Banner';
 import NewsletterPopup from './cms/NewsletterPopup';
