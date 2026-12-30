@@ -1,5 +1,5 @@
 import type {AppLoadContext} from '@shopify/remix-oxygen';
-import {CART_VARIANT_ATTRIBUTE, cartAbMode, resolveCartVariant} from '~/lib/cartAbTest';
+import {CART_VARIANT_ATTRIBUTE, cartVariantForOrder} from '~/lib/cartAbTest';
 import {findGiftLine, isGiftLine} from '~/lib/cartGift';
 import {isVoucherLine, syncVoucherLine} from '~/lib/cartVoucher';
 
@@ -65,7 +65,7 @@ export async function createSelectedCheckout(
     .filter((line): line is NonNullable<typeof line> => !!line);
   const checkoutLines = [...selected, ...gifts];
 
-  const variant = resolveCartVariant(request, cartAbMode(context.env));
+  const variant = cartVariantForOrder(request, context.env);
   const attributes = (cart.attributes ?? [])
     .filter((a) => a.key !== CART_VARIANT_ATTRIBUTE)
     .map((a) => ({key: a.key, value: a.value ?? ''}));

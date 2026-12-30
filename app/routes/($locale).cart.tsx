@@ -20,8 +20,7 @@ import {syncVoucherLine} from '~/lib/cartVoucher';
 import {reconcileSelectedCheckout} from '~/lib/cartSelectedCheckout';
 import {
   CART_VARIANT_ATTRIBUTE,
-  cartAbMode,
-  resolveCartVariant,
+  cartVariantForOrder,
 } from '~/lib/cartAbTest';
 
 const CART_DISCOUNT_CODES_UPDATE_MUTATION = `#graphql
@@ -144,7 +143,7 @@ export async function action({request, context}: ActionFunctionArgs) {
       // so Shopify copies it onto the order. Never blocks the add itself.
       const abAttributes = parseAbCartAttributes(formData.get('cartAttributes'));
       // Cart A/B test version, so orders can be compared by cart design
-      const cartVariant = resolveCartVariant(request, cartAbMode(context.env));
+      const cartVariant = cartVariantForOrder(request, context.env);
       const currentCartVariant = result?.cart?.attributes?.find(
         (a) => a.key === CART_VARIANT_ATTRIBUTE,
       )?.value;

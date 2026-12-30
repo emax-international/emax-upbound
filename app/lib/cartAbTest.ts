@@ -66,6 +66,17 @@ export function resolveCartVariant(
   return isCartVariant(assigned) ? assigned : null;
 }
 
+/**
+ * The version to save on the cart (CART_VARIANT_ATTRIBUTE), or null when the
+ * test isn't running. Only tagged in 'split' mode, so orders placed before or
+ * after the test aren't counted in it (the checkout pixel reports every
+ * tagged order to GA4).
+ */
+export function cartVariantForOrder(request: Request, env: Env) {
+  const mode = cartAbMode(env);
+  return mode === 'split' ? resolveCartVariant(request, mode) : null;
+}
+
 function writeCookie(name: string, value: string, maxAge: number) {
   document.cookie = `${name}=${value}; Path=/; Max-Age=${maxAge}; SameSite=Lax; Secure`;
 }
