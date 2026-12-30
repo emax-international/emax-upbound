@@ -11,17 +11,19 @@ import { Aside, useAside } from '~/components/Aside';
 import { CartMain } from '~/components/CartMain';
 import { Footer } from '~/components/Footer';
 import { Header } from '~/components/Header';
+import { HeaderBar } from '~/components/HeaderBar';
+import { HEADER_DESIGN } from '~/lib/siteDesign';
+import { cn } from '~/lib/utils';
+import Logo from './icons/Logo';
 import type { CartDiscountOption } from '~/graphql/admin/CartDiscountsQuery';
 import {
   SEARCH_ENDPOINT,
   SearchFormPredictive,
 } from '~/components/SearchFormPredictive';
 import { SearchResultsPredictive } from '~/components/SearchResultsPredictive';
-import { cn } from '~/lib/utils';
 import { isVoucherLine } from '~/lib/cartVoucher';
 import Banner, {type RouteBanner} from './cms/Banner';
 import NewsletterPopup from './cms/NewsletterPopup';
-import Logo from './icons/Logo';
 
 /** What a route can set in its `handle` export to change the layout. */
 export interface RouteHandle {
@@ -89,33 +91,48 @@ export function PageLayout({
         routeBanner={routeBanner}
         setIsBannerOpened={setIsBannerOpened}
       />
-      {header && (
-        <Header
-          header={header}
-          cart={cart}
-          isLoggedIn={isLoggedIn}
-          publicStoreDomain={publicStoreDomain}
-          isBannerOpened={isBannerOpened}
-          hideMenu={hideMenu}
-        />
-      )}
-      <main className="relative">
-        <NavLink
-          prefetch="intent"
-          to="/"
-          end
-          className={cn(
-            'hidden lg:block fixed left-[50%] translate-x-[-50%] z-10 mix-blend-exclusion',
-            // 16px below the 50px banner
-            !isBannerOpened ? 'top-4' : 'top-[66px]',
-          )}
-        >
-          <Logo
-            width={194}
-            height={42}
-            className="text-white w-[194px] h-[42px]"
+      {/* Header design is chosen in ~/lib/siteDesign */}
+      {header &&
+        (HEADER_DESIGN === 'bar' ? (
+          <HeaderBar
+            header={header}
+            cart={cart}
+            isLoggedIn={isLoggedIn}
+            publicStoreDomain={publicStoreDomain}
+            isBannerOpened={isBannerOpened}
+            hideMenu={hideMenu}
           />
-        </NavLink>
+        ) : (
+          <Header
+            header={header}
+            cart={cart}
+            isLoggedIn={isLoggedIn}
+            publicStoreDomain={publicStoreDomain}
+            isBannerOpened={isBannerOpened}
+            hideMenu={hideMenu}
+          />
+        ))}
+      <main className="relative">
+        {/* Classic header: the desktop logo floats over the page (the bar
+            design has it inside the bar) */}
+        {HEADER_DESIGN === 'classic' && (
+          <NavLink
+            prefetch="intent"
+            to="/"
+            end
+            className={cn(
+              'hidden lg:block fixed left-[50%] translate-x-[-50%] z-10 mix-blend-exclusion',
+              // 16px below the 50px banner
+              !isBannerOpened ? 'top-4' : 'top-[66px]',
+            )}
+          >
+            <Logo
+              width={194}
+              height={42}
+              className="text-white w-[194px] h-[42px]"
+            />
+          </NavLink>
+        )}
         {children}
         <NewsletterPopup globalNewsletterPopupPromise={globalNewsletterPopup} />
       </main>
